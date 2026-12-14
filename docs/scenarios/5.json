@@ -1,0 +1,73 @@
+{
+  "name": "Dead letter",
+  "description": "Payment fails on every attempt. Two retries exhaust the policy and move the message to the DLQ.",
+  "orders": 1,
+  "amount": 4900,
+  "stock": 10,
+  "idempotent": true,
+  "decline": false,
+  "policy": {
+    "partitions": 2,
+    "retries": 2,
+    "backoffMs": 50,
+    "jitterMs": 0,
+    "seed": 42,
+    "consumers": [
+      {
+        "name": "Order",
+        "group": "orders",
+        "events": [
+          "InventoryReserved",
+          "InventoryRejected",
+          "PaymentFailed"
+        ],
+        "processingMs": 12
+      },
+      {
+        "name": "Payment",
+        "group": "payments",
+        "events": [
+          "OrderCreated",
+          "OrderCancelled"
+        ],
+        "processingMs": 30
+      },
+      {
+        "name": "Inventory",
+        "group": "stock",
+        "events": [
+          "PaymentCompleted"
+        ],
+        "processingMs": 20
+      },
+      {
+        "name": "Shipping",
+        "group": "shipping",
+        "events": [
+          "OrderConfirmed"
+        ],
+        "processingMs": 35
+      },
+      {
+        "name": "Notification",
+        "group": "alerts",
+        "events": [
+          "ShipmentCreated",
+          "OrderCancelled",
+          "RefundIssued"
+        ],
+        "processingMs": 10
+      }
+    ],
+    "rules": [
+      {
+        "fault": "FAIL",
+        "consumer": "Payment",
+        "event": "OrderCreated",
+        "order": 1,
+        "attempt": 0,
+        "delay": 0
+      }
+    ]
+  }
+}

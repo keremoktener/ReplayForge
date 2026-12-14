@@ -38,11 +38,13 @@ class History {
         db.update("insert into runs(id,config) values (?,?::jsonb)",id,encode(scenario));
         return id;
     }
-    List<Summary> list() {
-        return db.query("select * from runs order by created desc",(r,i)->new Summary(
+    Summary get(UUID id) { return summaries(" where id=?",id).stream().findFirst().orElseThrow(); }
+    List<Summary> list() { return summaries(" order by created desc"); }
+    private List<Summary> summaries(String clause,Object... args) {
+        return db.query("select * from runs"+clause,(r,i)->new Summary(
             r.getObject("id",UUID.class),r.getTimestamp("created").toInstant(),decode(r.getString("config"),Scenario.class),
             r.getBoolean("complete"),r.getLong("steps"),r.getLong("duration"),r.getLong("processed"),
-            r.getLong("retries"),r.getLong("failures"),r.getLong("violations")));
+            r.getLong("retries"),r.getLong("failures"),r.getLong("violations")),args);
     }
     List<Operation> read(UUID id,long after) {
         return db.query("select body from operations where run_id=? and seq>? order by seq",
