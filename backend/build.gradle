@@ -9,3 +9,15 @@ dependencies {
     runtimeOnly 'org.postgresql:postgresql'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
 }
+
+if (providers.gradleProperty('withUi').isPresent()) {
+    processResources {
+        def ui = rootProject.file('frontend/dist')
+        doFirst {
+            if (!new File(ui, 'index.html').exists()) {
+                throw new GradleException('Run npm ci and npm run build in frontend first')
+            }
+        }
+        from(ui) { into 'static' }
+    }
+}
