@@ -18,6 +18,7 @@ public final class Broker {
   private final Map<String, Map<String, Integer>> memory = new HashMap<>();
   private final Map<String, Deque<Delivery>> lanes = new LinkedHashMap<>();
   private final List<Message> deadLetters = new ArrayList<>();
+  private final Map<String, Integer> initialState;
   private Map<String, Integer> state;
   private final Random random;
   private long sequence, ids;
@@ -27,12 +28,33 @@ public final class Broker {
     this.policy = policy;
     this.handler = handler;
     this.checks = List.of(checks);
-    state = Map.copyOf(initial);
+    state = initialState = Map.copyOf(initial);
     random = new Random(policy.seed());
   }
 
   public void start() {
     clock.start();
+  }
+
+  public void resume() {
+    clock.start();
+  }
+
+  /** Return to the empty, pre-publication broker. Callers can then enqueue a new input batch. */
+  public void reset() {
+    clock.reset();
+    next.clear();
+    offsets.clear();
+    offline.clear();
+    generations.clear();
+    depths.clear();
+    memory.clear();
+    lanes.clear();
+    deadLetters.clear();
+    random.setSeed(policy.seed());
+    sequence = ids = 0;
+    state = initialState;
+    last = null;
   }
 
   public void pause() {

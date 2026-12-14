@@ -18,6 +18,39 @@ class BrokerTest {
   }
 
   @Test
+  void resetReproducesFreshRun() {
+    var b = broker(Fault.CRASH_BEFORE, (c, m, s, v) -> Result.ack());
+    var trace = new ArrayList<Operation>();
+    while (!b.done()) trace.add(b.step());
+    b.reset();
+    assertTrue(b.done());
+    for (int i = 1; i <= 3; i++) b.publish("source", new Output("e", i, 100), 0);
+    assertNull(b.tick());
+    b.resume();
+    for (var expected : trace) assertEquals(expected, b.tick());
+    assertTrue(b.done());
+  }
+
+  @Test
+  void staticAssignmentSplitsPartitionsWithinOneGroup() {
+    var a = new Consumer("a", "workers", List.of("e"), 1);
+    var b = new Consumer("b", "workers", List.of("e"), 1);
+    var policy = new Policy(2, 0, 0, 0, 0, List.of(a, b), List.of());
+    var broker =
+        new Broker(
+            policy,
+            (c, m, s, v) -> {
+              s.merge(c, 1, Integer::sum);
+              assertEquals(m.partition() == 0 ? "a" : "b", c);
+              return Result.ack();
+            },
+            Map.of());
+    for (int i = 1; i <= 6; i++) broker.publish("source", new Output("e", i, 1), 0);
+    while (!broker.done()) broker.step();
+    assertEquals(Map.of("a", 3, "b", 3), broker.state());
+  }
+
+  @Test
   void crashDiscardsMemoryAndKeepsCommit() {
     var b =
         broker(
