@@ -1,0 +1,11 @@
+sourceSets {
+    benchmark {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+tasks.register('benchmark', JavaExec) {
+    classpath = sourceSets.benchmark.runtimeClasspath
+    mainClass = 'dev.replayforge.Benchmark'
+    maxHeapSize = '512m'
+}
